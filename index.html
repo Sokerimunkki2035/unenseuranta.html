@@ -17,6 +17,12 @@
         button:hover { background: #9a67ea; }
         .btn-secondary { background: #333; color: #e0e0e0; margin-top: 10px; }
         .btn-secondary:hover { background: #444; }
+        
+        /* Pikalääkenapit */
+        .med-buttons { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+        .med-btn { background: #2c2c2c; border: 1px solid #bb86fc; color: #bb86fc; padding: 8px 12px; border-radius: 6px; font-size: 13px; cursor: pointer; width: auto; margin: 0; font-weight: normal; }
+        .med-btn:hover { background: #bb86fc; color: #121212; }
+
         table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; white-space: nowrap; }
         th, td { padding: 10px 8px; border-bottom: 1px solid #333; text-align: left; }
         th { color: #bb86fc; }
@@ -70,11 +76,17 @@
                 </div>
                 <div>
                     <label>Lääkkeen nimi:</label>
-                    <input type="text" id="medName" placeholder="esim. Melatoniini / Lääke X">
+                    <input type="text" id="medName" placeholder="Valitse alta tai kirjoita">
+                    <div class="med-buttons">
+                        <button type="button" class="med-btn" onclick="setMed('Gabapentiini')">Gabapentiini</button>
+                        <button type="button" class="med-btn" onclick="setMed('Tolvon')">Tolvon</button>
+                        <button type="button" class="med-btn" onclick="setMed('Opamox')">Opamox</button>
+                        <button type="button" class="med-btn" onclick="setMed('')">Tyhjennä</button>
+                    </div>
                 </div>
                 <div>
-                    <label>Lääkeannos (mg) (numeerinen):</label>
-                    <input type="number" step="0.5" id="medDose" placeholder="esim. 10 (jätä 0 jos ei lääkettä)" value="0">
+                    <label>Yhteisannos / Vahvuus (mg):</label>
+                    <input type="number" step="0.5" id="medDose" placeholder="esim. 300" value="0">
                 </div>
             </div>
             <button type="submit">Tallenna merkintä</button>
@@ -111,7 +123,7 @@
                         <th>BB</th>
                         <th>HRV</th>
                         <th>BPM</th>
-                        <th>Lääke & Annos</th>
+                        <th>Lääkitys</th>
                         <th>Poista</th>
                     </tr>
                 </thead>
@@ -123,12 +135,26 @@
 <script>
     document.getElementById('date').valueAsDate = new Date();
 
-    let entries = JSON.parse(localStorage.getItem('sleep_entries_v2')) || [];
+    let entries = JSON.parse(localStorage.getItem('sleep_entries_v3')) || [];
     let recoveryChart = null;
     let medChart = null;
 
     const form = document.getElementById('sleepForm');
     const tableBody = document.querySelector('#logTable tbody');
+
+    function setMed(name) {
+        const medInput = document.getElementById('medName');
+        if (name === '') {
+            medInput.value = '';
+        } else {
+            // Jos kentässä on jo jotain, lisätään pilkulla erotettuna, muuten asetetaan suoraan
+            if (medInput.value && !medInput.value.includes(name)) {
+                medInput.value += ', ' + name;
+            } else if (!medInput.value) {
+                medInput.value = name;
+            }
+        }
+    }
 
     form.addEventListener('submit', function(e) {
         e.preventDefault();
@@ -149,23 +175,17 @@
 
         entries.push(entry);
         entries.sort((a, b) => new Date(a.date) - new Date(b.date));
-        localStorage.setItem('sleep_entries_v2', JSON.stringify(entries));
+        localStorage.setItem('sleep_entries_v3', JSON.stringify(entries));
 
-        // Säilytetään lääkkeen nimi seuraavaa syöttöä varten helppouden vuoksi
-        const lastMed = entry.medName;
-        const lastDose = entry.medDose;
         form.reset();
         document.getElementById('date').valueAsDate = new Date();
-        document.getElementById('medName').value = lastMed;
-        document.getElementById('medDose').value = lastDose;
-
         updateUI();
     });
 
     function deleteEntry(id) {
         if(confirm('Poistetaanko tämä merkintä?')) {
             entries = entries.filter(e => e.id !== id);
-            localStorage.setItem('sleep_entries_v2', JSON.stringify(entries));
+            localStorage.setItem('sleep_entries_v3', JSON.stringify(entries));
             updateUI();
         }
     }
@@ -197,7 +217,6 @@
     function renderCharts() {
         const labels = entries.map(e => e.date);
 
-        // 1. Graafi: Uni, Harjoitusvalmius ja Body Battery
         const ctx1 = document.getElementById('recoveryChart').getContext('2d');
         if (recoveryChart) recoveryChart.destroy();
 
@@ -242,7 +261,6 @@
             }
         });
 
-        // 2. Graafi: HRV, BPM ja Lääkeannos (mg)
         const ctx2 = document.getElementById('medChart').getContext('2d');
         if (medChart) medChart.destroy();
 
@@ -268,7 +286,7 @@
                     },
                     {
                         type: 'bar',
-                        label: 'Lääkeannos (mg)',
+                        label: 'Lääkeannos yhteensä (mg)',
                         data: entries.map(e => e.medDose),
                         backgroundColor: 'rgba(187, 134, 252, 0.25)',
                         borderColor: '#bb86fc',
