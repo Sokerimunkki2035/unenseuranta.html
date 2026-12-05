@@ -6,48 +6,45 @@
     <title>Unen, Palautumisen ja Lääkevasteen Seuranta</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
-        body { font-family: sans-serif, system-ui; background: #121212; color: #e0e0e0; margin: 0; padding: 16px; max-width: 900px; margin: auto; }
-        h1, h2 { color: #ffffff; text-align: center; }
-        .card { background: #1e1e1e; padding: 20px; border-radius: 12px; margin-bottom: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
-        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-        @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
-        label { display: block; margin-top: 8px; font-weight: bold; color: #bb86fc; font-size: 14px; }
-        input, button { width: 100%; padding: 12px; margin-top: 4px; border-radius: 8px; border: 1px solid #333; background: #2c2c2c; color: #fff; box-sizing: border-box; font-size: 16px; }
-        button { background: #bb86fc; color: #121212; font-weight: bold; border: none; cursor: pointer; margin-top: 18px; }
-        button:hover { background: #9a67ea; }
-        .btn-secondary { background: #333; color: #e0e0e0; margin-top: 10px; }
-        .btn-secondary:hover { background: #444; }
+        body { font-family: sans-serif, system-ui; background: #121212; color: #e0e0e0; margin: 0; padding: 12px; max-width: 900px; margin: auto; }
+        h1, h2 { color: #ffffff; text-align: center; font-size: 1.4rem; margin: 10px 0; }
+        .card { background: #1e1e1e; padding: 14px; border-radius: 10px; margin-bottom: 14px; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
+        .grid-compact { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+        @media (max-width: 700px) { .grid-compact { grid-template-columns: repeat(2, 1fr); } }
+        @media (max-width: 450px) { .grid-compact { grid-template-columns: 1fr; } }
         
-        /* Pikalääkenapit */
-        .med-buttons { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
-        .med-btn { background: #2c2c2c; border: 1px solid #bb86fc; color: #bb86fc; padding: 8px 12px; border-radius: 6px; font-size: 13px; cursor: pointer; width: auto; margin: 0; font-weight: normal; }
-        .med-btn:hover { background: #bb86fc; color: #121212; }
+        label { display: block; margin-top: 4px; font-weight: bold; color: #bb86fc; font-size: 12px; }
+        input, button { width: 100%; padding: 8px; margin-top: 2px; border-radius: 6px; border: 1px solid #333; background: #2c2c2c; color: #fff; box-sizing: border-box; font-size: 14px; }
+        button { background: #bb86fc; color: #121212; font-weight: bold; border: none; cursor: pointer; margin-top: 12px; }
+        button:hover { background: #9a67ea; }
+        .btn-secondary { background: #333; color: #e0e0e0; margin-top: 8px; }
+        
+        /* Lääkelaatikot */
+        .med-row { display: flex; gap: 6px; align-items: center; margin-top: 6px; background: #252525; padding: 6px; border-radius: 6px; }
+        .med-row span { font-size: 13px; color: #fff; width: 90px; flex-shrink: 0; }
+        .med-row input { margin-top: 0; }
 
-        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; white-space: nowrap; }
-        th, td { padding: 10px 8px; border-bottom: 1px solid #333; text-align: left; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; white-space: nowrap; }
+        th, td { padding: 8px 6px; border-bottom: 1px solid #333; text-align: left; }
         th { color: #bb86fc; }
-        .chart-container { position: relative; height: 320px; width: 100%; margin-top: 15px; }
-        .delete-btn { background: #cf6679; color: #121212; padding: 4px 8px; border-radius: 4px; font-size: 12px; width: auto; margin: 0; }
+        .chart-container { position: relative; height: 280px; width: 100%; margin-top: 10px; }
+        .delete-btn { background: #cf6679; color: #121212; padding: 2px 6px; border-radius: 4px; font-size: 11px; width: auto; margin: 0; }
     </style>
 </head>
 <body>
 
-    <h1>Uni, Palautuminen ja Lääkevaste</h1>
+    <h1>Unen ja Lääkevasteen Seuranta</h1>
 
     <div class="card">
         <h2>Lisää uusi yömerkintä</h2>
         <form id="sleepForm">
-            <div class="grid">
+            <div class="grid-compact">
                 <div>
                     <label>Päivämäärä:</label>
                     <input type="date" id="date" required>
                 </div>
                 <div>
-                    <label>Unenlaatu (1–10):</label>
-                    <input type="number" min="1" max="10" id="quality" placeholder="esim. 7" required>
-                </div>
-                <div>
-                    <label>Unen pituus (h):</label>
+                    <label>Unenpituus (h):</label>
                     <input type="number" step="0.1" id="duration" placeholder="esim. 7.5" required>
                 </div>
                 <div>
@@ -55,40 +52,45 @@
                     <input type="number" step="0.1" id="wakeHours" placeholder="esim. 1.0" required>
                 </div>
                 <div>
-                    <label>Heräämisten määrä (kpl):</label>
+                    <label>Heräämiset (kpl):</label>
                     <input type="number" id="awakenings" placeholder="esim. 3" required>
                 </div>
                 <div>
-                    <label>Garmin Harjoitusvalmius (1–100):</label>
+                    <label>Unenlaatu (1–10):</label>
+                    <input type="number" min="1" max="10" id="quality" placeholder="esim. 7" required>
+                </div>
+                <div>
+                    <label>Harjoitusvalm. (1-100):</label>
                     <input type="number" min="1" max="100" id="readiness" placeholder="esim. 65" required>
                 </div>
                 <div>
-                    <label>Body Battery aamulla (1–100):</label>
+                    <label>Body Battery (1-100):</label>
                     <input type="number" min="1" max="100" id="bodyBattery" placeholder="esim. 75" required>
                 </div>
                 <div>
-                    <label>Yön HRV-keskiarvo (ms):</label>
+                    <label>HRV (ms):</label>
                     <input type="number" id="hrv" placeholder="esim. 42" required>
                 </div>
                 <div>
-                    <label>Yön keskisyke (BPM):</label>
+                    <label>Keskisyke (BPM):</label>
                     <input type="number" id="bpm" placeholder="esim. 54" required>
                 </div>
-                <div>
-                    <label>Lääkkeen nimi:</label>
-                    <input type="text" id="medName" placeholder="Valitse alta tai kirjoita">
-                    <div class="med-buttons">
-                        <button type="button" class="med-btn" onclick="setMed('Gabapentiini')">Gabapentiini</button>
-                        <button type="button" class="med-btn" onclick="setMed('Tolvon')">Tolvon</button>
-                        <button type="button" class="med-btn" onclick="setMed('Opamox')">Opamox</button>
-                        <button type="button" class="med-btn" onclick="setMed('')">Tyhjennä</button>
-                    </div>
-                </div>
-                <div>
-                    <label>Yhteisannos / Vahvuus (mg):</label>
-                    <input type="number" step="0.5" id="medDose" placeholder="esim. 300" value="0">
-                </div>
             </div>
+
+            <label style="margin-top: 10px;">Lääkkeet ja annokset (mg):</label>
+            <div class="med-row">
+                <span>Gabapentiini</span>
+                <input type="number" step="50" id="medGaba" placeholder="mg (esim. 300)" value="0">
+            </div>
+            <div class="med-row">
+                <span>Tolvon</span>
+                <input type="number" step="5" id="medTolvon" placeholder="mg (esim. 30)" value="0">
+            </div>
+            <div class="med-row">
+                <span>Opamox</span>
+                <input type="number" step="5" id="medOpamox" placeholder="mg (esim. 15)" value="0">
+            </div>
+
             <button type="submit">Tallenna merkintä</button>
         </form>
     </div>
@@ -101,7 +103,7 @@
     </div>
 
     <div class="card">
-        <h2>2. Hermosto (HRV & BPM) ja Lääkevaste (mg)</h2>
+        <h2>2. Hermosto (HRV & BPM) ja Lääkkeet</h2>
         <div class="chart-container">
             <canvas id="medChart"></canvas>
         </div>
@@ -109,7 +111,7 @@
 
     <div class="card">
         <h2>Historia</h2>
-        <button class="btn-secondary" onclick="exportCSV()">Lataa tiedot CSV-tiedostona (Excel/Sheets)</button>
+        <button class="btn-secondary" onclick="exportCSV()">Lataa tiedot CSV-tiedostona</button>
         <div style="overflow-x: auto;">
             <table id="logTable">
                 <thead>
@@ -135,29 +137,29 @@
 <script>
     document.getElementById('date').valueAsDate = new Date();
 
-    let entries = JSON.parse(localStorage.getItem('sleep_entries_v3')) || [];
+    let entries = JSON.parse(localStorage.getItem('sleep_entries_v4')) || [];
     let recoveryChart = null;
     let medChart = null;
 
     const form = document.getElementById('sleepForm');
     const tableBody = document.querySelector('#logTable tbody');
 
-    function setMed(name) {
-        const medInput = document.getElementById('medName');
-        if (name === '') {
-            medInput.value = '';
-        } else {
-            // Jos kentässä on jo jotain, lisätään pilkulla erotettuna, muuten asetetaan suoraan
-            if (medInput.value && !medInput.value.includes(name)) {
-                medInput.value += ', ' + name;
-            } else if (!medInput.value) {
-                medInput.value = name;
-            }
-        }
-    }
-
     form.addEventListener('submit', function(e) {
         e.preventDefault();
+
+        // Kerätään lääkkeet ja lasketaan niiden yhteismäärä graafia varten
+        let medsList = [];
+        let totalMedMg = 0;
+
+        const gaba = parseFloat(document.getElementById('medGaba').value) || 0;
+        if (gaba > 0) { medsList.push(`Gabapentiini ${gaba}mg`); totalMedMg += gaba; }
+
+        const tolvon = parseFloat(document.getElementById('medTolvon').value) || 0;
+        if (tolvon > 0) { medsList.push(`Tolvon ${tolvon}mg`); totalMedMg += tolvon; }
+
+        const opamox = parseFloat(document.getElementById('medOpamox').value) || 0;
+        if (opamox > 0) { medsList.push(`Opamox ${opamox}mg`); totalMedMg += opamox; }
+
         const entry = {
             id: Date.now(),
             date: document.getElementById('date').value,
@@ -169,13 +171,13 @@
             bodyBattery: parseInt(document.getElementById('bodyBattery').value),
             hrv: parseInt(document.getElementById('hrv').value),
             bpm: parseInt(document.getElementById('bpm').value),
-            medName: document.getElementById('medName').value.trim(),
-            medDose: parseFloat(document.getElementById('medDose').value) || 0
+            medsText: medsList.length > 0 ? medsList.join(', ') : 'Ei lääkettä',
+            totalMedMg: totalMedMg
         };
 
         entries.push(entry);
         entries.sort((a, b) => new Date(a.date) - new Date(b.date));
-        localStorage.setItem('sleep_entries_v3', JSON.stringify(entries));
+        localStorage.setItem('sleep_entries_v4', JSON.stringify(entries));
 
         form.reset();
         document.getElementById('date').valueAsDate = new Date();
@@ -185,7 +187,7 @@
     function deleteEntry(id) {
         if(confirm('Poistetaanko tämä merkintä?')) {
             entries = entries.filter(e => e.id !== id);
-            localStorage.setItem('sleep_entries_v3', JSON.stringify(entries));
+            localStorage.setItem('sleep_entries_v4', JSON.stringify(entries));
             updateUI();
         }
     }
@@ -193,7 +195,6 @@
     function updateUI() {
         tableBody.innerHTML = '';
         entries.slice().reverse().forEach(item => {
-            const medDisplay = item.medName ? `${item.medName} (${item.medDose} mg)` : (item.medDose > 0 ? `${item.medDose} mg` : '-');
             const row = document.createElement('tr');
             row.innerHTML = `
                 <td>${item.date}</td>
@@ -205,7 +206,7 @@
                 <td>${item.bodyBattery}</td>
                 <td>${item.hrv} ms</td>
                 <td>${item.bpm}</td>
-                <td>${medDisplay}</td>
+                <td>${item.medsText}</td>
                 <td><button class="delete-btn" onclick="deleteEntry(${item.id})">X</button></td>
             `;
             tableBody.appendChild(row);
@@ -225,34 +226,13 @@
             data: {
                 labels: labels,
                 datasets: [
-                    {
-                        label: 'Unen pituus (h)',
-                        data: entries.map(e => e.duration),
-                        borderColor: '#bb86fc',
-                        backgroundColor: 'rgba(187, 134, 252, 0.1)',
-                        yAxisID: 'y',
-                        tension: 0.2
-                    },
-                    {
-                        label: 'Harjoitusvalmius',
-                        data: entries.map(e => e.readiness),
-                        borderColor: '#03dac6',
-                        yAxisID: 'y1',
-                        tension: 0.2
-                    },
-                    {
-                        label: 'Body Battery',
-                        data: entries.map(e => e.bodyBattery),
-                        borderColor: '#ffb74d',
-                        borderDash: [5, 5],
-                        yAxisID: 'y1',
-                        tension: 0.2
-                    }
+                    { label: 'Unen pituus (h)', data: entries.map(e => e.duration), borderColor: '#bb86fc', backgroundColor: 'rgba(187, 134, 252, 0.1)', yAxisID: 'y', tension: 0.2 },
+                    { label: 'Harjoitusvalmius', data: entries.map(e => e.readiness), borderColor: '#03dac6', yAxisID: 'y1', tension: 0.2 },
+                    { label: 'Body Battery', data: entries.map(e => e.bodyBattery), borderColor: '#ffb74d', borderDash: [5, 5], yAxisID: 'y1', tension: 0.2 }
                 ]
             },
             options: {
-                responsive: true,
-                maintainAspectRatio: false,
+                responsive: true, maintainAspectRatio: false,
                 scales: {
                     y: { type: 'linear', position: 'left', title: { display: true, text: 'Tunnit (h)' }, grid: { color: '#333' } },
                     y1: { type: 'linear', position: 'right', min: 0, max: 100, title: { display: true, text: 'Pisteet (1-100)' }, grid: { drawOnChartArea: false } },
@@ -268,39 +248,16 @@
             data: {
                 labels: labels,
                 datasets: [
-                    {
-                        type: 'line',
-                        label: 'HRV (ms)',
-                        data: entries.map(e => e.hrv),
-                        borderColor: '#4caf50',
-                        yAxisID: 'y',
-                        tension: 0.2
-                    },
-                    {
-                        type: 'line',
-                        label: 'Keskisyke (BPM)',
-                        data: entries.map(e => e.bpm),
-                        borderColor: '#cf6679',
-                        yAxisID: 'y',
-                        tension: 0.2
-                    },
-                    {
-                        type: 'bar',
-                        label: 'Lääkeannos yhteensä (mg)',
-                        data: entries.map(e => e.medDose),
-                        backgroundColor: 'rgba(187, 134, 252, 0.25)',
-                        borderColor: '#bb86fc',
-                        borderWidth: 1,
-                        yAxisID: 'y1'
-                    }
+                    { type: 'line', label: 'HRV (ms)', data: entries.map(e => e.hrv), borderColor: '#4caf50', yAxisID: 'y', tension: 0.2 },
+                    { type: 'line', label: 'Keskisyke (BPM)', data: entries.map(e => e.bpm), borderColor: '#cf6679', yAxisID: 'y', tension: 0.2 },
+                    { type: 'bar', label: 'Lääkkeet yhteensä (mg)', data: entries.map(e => e.totalMedMg), backgroundColor: 'rgba(187, 134, 252, 0.25)', borderColor: '#bb86fc', borderWidth: 1, yAxisID: 'y1' }
                 ]
             },
             options: {
-                responsive: true,
-                maintainAspectRatio: false,
+                responsive: true, maintainAspectRatio: false,
                 scales: {
-                    y: { type: 'linear', position: 'left', title: { display: true, text: 'HRV (ms) / Syke (BPM)' }, grid: { color: '#333' } },
-                    y1: { type: 'linear', position: 'right', beginAtZero: true, title: { display: true, text: 'Annos (mg)' }, grid: { drawOnChartArea: false } },
+                    y: { type: 'linear', position: 'left', title: { display: true, text: 'HRV / Syke' }, grid: { color: '#333' } },
+                    y1: { type: 'linear', position: 'right', beginAtZero: true, title: { display: true, text: 'Mg yhteensä' }, grid: { drawOnChartArea: false } },
                     x: { grid: { color: '#333' } }
                 }
             }
@@ -309,9 +266,9 @@
 
     function exportCSV() {
         if (entries.length === 0) return alert('Ei vietäviä tietoja.');
-        let csv = 'Päivämäärä;Unen_pituus_h;Valvomiset_h;Heräämiset;Unenlaatu;Harjoitusvalmius;Body_Battery;HRV_ms;Keskisyke_BPM;Lääke;Annos_mg\n';
+        let csv = 'Päivämäärä;Uni_h;Valv_h;Herätykset;Laatu;Harjoitusvalmius;Body_Battery;HRV_ms;Keskisyke_BPM;Lääkitys\n';
         entries.forEach(e => {
-            csv += `${e.date};${e.duration};${e.wakeHours};${e.awakenings};${e.quality};${e.readiness};${e.bodyBattery};${e.hrv};${e.bpm};"${e.medName}";${e.medDose}\n`;
+            csv += `${e.date};${e.duration};${e.wakeHours};${e.awakenings};${e.quality};${e.readiness};${e.bodyBattery};${e.hrv};${e.bpm};"${e.medsText}"\n`;
         });
         const blob = new Blob(["\uFEFF" + csv], { type: 'text/csv;charset=utf-8;' });
         const link = document.createElement('a');
