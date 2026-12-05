@@ -19,7 +19,6 @@
         button:hover { background: #9a67ea; }
         .btn-secondary { background: #333; color: #e0e0e0; margin-top: 8px; }
         
-        /* Lääkelaatikot */
         .med-row { display: flex; gap: 6px; align-items: center; margin-top: 6px; background: #252525; padding: 6px; border-radius: 6px; }
         .med-row span { font-size: 13px; color: #fff; width: 90px; flex-shrink: 0; }
         .med-row input { margin-top: 0; }
@@ -44,12 +43,12 @@
                     <input type="date" id="date" required>
                 </div>
                 <div>
-                    <label>Unenpituus (h):</label>
-                    <input type="number" step="0.1" id="duration" placeholder="esim. 7.5" required>
+                    <label>Unenpituus (min):</label>
+                    <input type="number" id="durationMin" placeholder="esim. 450" required>
                 </div>
                 <div>
-                    <label>Yövalvomiset (h):</label>
-                    <input type="number" step="0.1" id="wakeHours" placeholder="esim. 1.0" required>
+                    <label>Yövalvomiset (min):</label>
+                    <input type="number" id="wakeMin" placeholder="esim. 60" required>
                 </div>
                 <div>
                     <label>Heräämiset (kpl):</label>
@@ -75,6 +74,10 @@
                     <label>Keskisyke (BPM):</label>
                     <input type="number" id="bpm" placeholder="esim. 54" required>
                 </div>
+                <div>
+                    <label>Hengitystahti (brpm):</label>
+                    <input type="number" step="0.1" id="respiration" placeholder="esim. 14.5" required>
+                </div>
             </div>
 
             <label style="margin-top: 10px;">Lääkkeet ja annokset (mg):</label>
@@ -96,14 +99,14 @@
     </div>
 
     <div class="card">
-        <h2>1. Uni ja Palautuminen</h2>
+        <h2>1. Uni (min) ja Palautuminen</h2>
         <div class="chart-container">
             <canvas id="recoveryChart"></canvas>
         </div>
     </div>
 
     <div class="card">
-        <h2>2. Hermosto (HRV & BPM) ja Lääkkeet</h2>
+        <h2>2. Hermosto (HRV, Syke, Hengitys) ja Lääkkeet</h2>
         <div class="chart-container">
             <canvas id="medChart"></canvas>
         </div>
@@ -124,7 +127,8 @@
                         <th>Valmius</th>
                         <th>BB</th>
                         <th>HRV</th>
-                        <th>BPM</th>
+                        <th>Syke</th>
+                        <th>Hengitys</th>
                         <th>Lääkitys</th>
                         <th>Poista</th>
                     </tr>
@@ -137,17 +141,22 @@
 <script>
     document.getElementById('date').valueAsDate = new Date();
 
-    let entries = JSON.parse(localStorage.getItem('sleep_entries_v4')) || [];
+    let entries = JSON.parse(localStorage.getItem('sleep_entries_v5')) || [];
     let recoveryChart = null;
     let medChart = null;
 
     const form = document.getElementById('sleepForm');
     const tableBody = document.querySelector('#logTable tbody');
 
+    function formatHoursAndMinutes(totalMinutes) {
+        const h = Math.floor(totalMinutes / 60);
+        const m = totalMinutes % 60;
+        return h > 0 ? `${h}h ${m}min` : `${m}min`;
+    }
+
     form.addEventListener('submit', function(e) {
         e.preventDefault();
 
-        // Kerätään lääkkeet ja lasketaan niiden yhteismäärä graafia varten
         let medsList = [];
         let totalMedMg = 0;
 
@@ -163,21 +172,22 @@
         const entry = {
             id: Date.now(),
             date: document.getElementById('date').value,
-            duration: parseFloat(document.getElementById('duration').value),
-            wakeHours: parseFloat(document.getElementById('wakeHours').value),
-            awakenings: parseInt(document.getElementById('awakenings').value),
-            quality: parseInt(document.getElementById('quality').value),
-            readiness: parseInt(document.getElementById('readiness').value),
-            bodyBattery: parseInt(document.getElementById('bodyBattery').value),
-            hrv: parseInt(document.getElementById('hrv').value),
-            bpm: parseInt(document.getElementById('bpm').value),
+            durationMin: parseInt(document.getElementById('durationMin').value) || 0,
+            wakeMin: parseInt(document.getElementById('wakeMin').value) || 0,
+            awakenings: parseInt(document.getElementById('awakenings').value) || 0,
+            quality: parseInt(document.getElementById('quality').value) || 0,
+            readiness: parseInt(document.getElementById('readiness').value) || 0,
+            bodyBattery: parseInt(document.getElementById('bodyBattery').value) || 0,
+            hrv: parseInt(document.getElementById('hrv').value) || 0,
+            bpm: parseInt(document.getElementById('bpm').value) || 0,
+            respiration: parseFloat(document.getElementById('respiration').value) || 0,
             medsText: medsList.length > 0 ? medsList.join(', ') : 'Ei lääkettä',
             totalMedMg: totalMedMg
         };
 
         entries.push(entry);
         entries.sort((a, b) => new Date(a.date) - new Date(b.date));
-        localStorage.setItem('sleep_entries_v4', JSON.stringify(entries));
+        localStorage.setItem('sleep_entries_v5', JSON.stringify(entries));
 
         form.reset();
         document.getElementById('date').valueAsDate = new Date();
@@ -187,7 +197,7 @@
     function deleteEntry(id) {
         if(confirm('Poistetaanko tämä merkintä?')) {
             entries = entries.filter(e => e.id !== id);
-            localStorage.setItem('sleep_entries_v4', JSON.stringify(entries));
+            localStorage.setItem('sleep_entries_v5', JSON.stringify(entries));
             updateUI();
         }
     }
@@ -198,14 +208,15 @@
             const row = document.createElement('tr');
             row.innerHTML = `
                 <td>${item.date}</td>
-                <td>${item.duration}h</td>
-                <td>${item.wakeHours}h</td>
+                <td>${formatHoursAndMinutes(item.durationMin)}</td>
+                <td>${formatHoursAndMinutes(item.wakeMin)}</td>
                 <td>${item.awakenings}</td>
                 <td>${item.quality}/10</td>
                 <td>${item.readiness}</td>
                 <td>${item.bodyBattery}</td>
                 <td>${item.hrv} ms</td>
                 <td>${item.bpm}</td>
+                <td>${item.respiration} brpm</td>
                 <td>${item.medsText}</td>
                 <td><button class="delete-btn" onclick="deleteEntry(${item.id})">X</button></td>
             `;
@@ -226,7 +237,7 @@
             data: {
                 labels: labels,
                 datasets: [
-                    { label: 'Unen pituus (h)', data: entries.map(e => e.duration), borderColor: '#bb86fc', backgroundColor: 'rgba(187, 134, 252, 0.1)', yAxisID: 'y', tension: 0.2 },
+                    { label: 'Uni (min)', data: entries.map(e => e.durationMin), borderColor: '#bb86fc', backgroundColor: 'rgba(187, 134, 252, 0.1)', yAxisID: 'y', tension: 0.2 },
                     { label: 'Harjoitusvalmius', data: entries.map(e => e.readiness), borderColor: '#03dac6', yAxisID: 'y1', tension: 0.2 },
                     { label: 'Body Battery', data: entries.map(e => e.bodyBattery), borderColor: '#ffb74d', borderDash: [5, 5], yAxisID: 'y1', tension: 0.2 }
                 ]
@@ -234,7 +245,7 @@
             options: {
                 responsive: true, maintainAspectRatio: false,
                 scales: {
-                    y: { type: 'linear', position: 'left', title: { display: true, text: 'Tunnit (h)' }, grid: { color: '#333' } },
+                    y: { type: 'linear', position: 'left', title: { display: true, text: 'Minuutit (min)' }, grid: { color: '#333' } },
                     y1: { type: 'linear', position: 'right', min: 0, max: 100, title: { display: true, text: 'Pisteet (1-100)' }, grid: { drawOnChartArea: false } },
                     x: { grid: { color: '#333' } }
                 }
@@ -249,14 +260,14 @@
                 labels: labels,
                 datasets: [
                     { type: 'line', label: 'HRV (ms)', data: entries.map(e => e.hrv), borderColor: '#4caf50', yAxisID: 'y', tension: 0.2 },
-                    { type: 'line', label: 'Keskisyke (BPM)', data: entries.map(e => e.bpm), borderColor: '#cf6679', yAxisID: 'y', tension: 0.2 },
+                    { type: 'line', label: 'Hengitystahti (brpm)', data: entries.map(e => e.respiration), borderColor: '#03a9f4', yAxisID: 'y', tension: 0.2 },
                     { type: 'bar', label: 'Lääkkeet yhteensä (mg)', data: entries.map(e => e.totalMedMg), backgroundColor: 'rgba(187, 134, 252, 0.25)', borderColor: '#bb86fc', borderWidth: 1, yAxisID: 'y1' }
                 ]
             },
             options: {
                 responsive: true, maintainAspectRatio: false,
                 scales: {
-                    y: { type: 'linear', position: 'left', title: { display: true, text: 'HRV / Syke' }, grid: { color: '#333' } },
+                    y: { type: 'linear', position: 'left', title: { display: true, text: 'HRV / Hengitys' }, grid: { color: '#333' } },
                     y1: { type: 'linear', position: 'right', beginAtZero: true, title: { display: true, text: 'Mg yhteensä' }, grid: { drawOnChartArea: false } },
                     x: { grid: { color: '#333' } }
                 }
@@ -266,9 +277,9 @@
 
     function exportCSV() {
         if (entries.length === 0) return alert('Ei vietäviä tietoja.');
-        let csv = 'Päivämäärä;Uni_h;Valv_h;Herätykset;Laatu;Harjoitusvalmius;Body_Battery;HRV_ms;Keskisyke_BPM;Lääkitys\n';
+        let csv = 'Päivämäärä;Uni_min;Valv_min;Herätykset;Laatu;Harjoitusvalmius;Body_Battery;HRV_ms;Keskisyke_BPM;Hengitystahti_brpm;Lääkitys\n';
         entries.forEach(e => {
-            csv += `${e.date};${e.duration};${e.wakeHours};${e.awakenings};${e.quality};${e.readiness};${e.bodyBattery};${e.hrv};${e.bpm};"${e.medsText}"\n`;
+            csv += `${e.date};${e.durationMin};${e.wakeMin};${e.awakenings};${e.quality};${e.readiness};${e.bodyBattery};${e.hrv};${e.bpm};${e.respiration};"${e.medsText}"\n`;
         });
         const blob = new Blob(["\uFEFF" + csv], { type: 'text/csv;charset=utf-8;' });
         const link = document.createElement('a');
