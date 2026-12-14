@@ -1,319 +1,586 @@
 <!DOCTYPE html>
 <html lang="fi">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Unen ja Lääkevasteen Seuranta</title>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <style>
-        body { font-family: sans-serif, system-ui; background: #121212; color: #e0e0e0; margin: 0; padding: 12px; max-width: 900px; margin: auto; }
-        h1, h2 { color: #ffffff; text-align: center; font-size: 1.4rem; margin: 10px 0; }
-        .card { background: #1e1e1e; padding: 14px; border-radius: 10px; margin-bottom: 14px; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
-        .encouragement { background: #2c223b; border-left: 4px solid #bb86fc; padding: 10px; margin-bottom: 12px; border-radius: 4px; font-size: 13px; color: #e0b0ff; }
-        
-        .grid-compact { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-        @media (max-width: 700px) { .grid-compact { grid-template-columns: repeat(2, 1fr); } }
-        @media (max-width: 450px) { .grid-compact { grid-template-columns: 1fr; } }
-        
-        .time-group { display: flex; gap: 4px; }
-        .time-group input { width: 50%; }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Univalvepäiväkirja</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --input: #0f172a;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0284c7;
+      --danger: #ef4444;
+      --success: #22c55e;
+    }
 
-        label { display: block; margin-top: 4px; font-weight: bold; color: #bb86fc; font-size: 12px; }
-        input, button { width: 100%; padding: 8px; margin-top: 2px; border-radius: 6px; border: 1px solid #333; background: #2c2c2c; color: #fff; box-sizing: border-box; font-size: 14px; }
-        button { background: #bb86fc; color: #121212; font-weight: bold; border: none; cursor: pointer; margin-top: 12px; }
-        button:hover { background: #9a67ea; }
-        .btn-secondary { background: #333; color: #e0e0e0; margin-top: 8px; }
-        
-        .med-row { display: flex; gap: 6px; align-items: center; margin-top: 6px; background: #252525; padding: 6px; border-radius: 6px; }
-        .med-row span { font-size: 13px; color: #fff; width: 90px; flex-shrink: 0; }
-        .med-row input { margin-top: 0; }
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
 
-        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; white-space: nowrap; }
-        th, td { padding: 8px 6px; border-bottom: 1px solid #333; text-align: left; }
-        th { color: #bb86fc; }
-        .chart-container { position: relative; height: 280px; width: 100%; margin-top: 10px; }
-        .delete-btn { background: #cf6679; color: #121212; padding: 2px 6px; border-radius: 4px; font-size: 11px; width: auto; margin: 0; }
-    </style>
+    body {
+      margin: 0;
+      padding: 16px;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      margin: 0 0 16px 0;
+      color: var(--accent);
+    }
+
+    h2 {
+      font-size: 1.15rem;
+      margin: 0 0 12px 0;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .field {
+      margin-bottom: 12px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: var(--text);
+    }
+
+    .sub-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-weight: normal;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      background: var(--input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 1rem;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .med-row {
+      display: grid;
+      grid-template-columns: 1fr 110px 42px;
+      gap: 8px;
+      margin-bottom: 8px;
+      align-items: center;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      transition: background 0.15s;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #0f172a;
+      width: 100%;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      color: #fff;
+    }
+
+    .btn-secondary {
+      background: var(--border);
+      color: var(--text);
+    }
+
+    .btn-secondary:hover {
+      background: #475569;
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.15);
+      color: var(--danger);
+      padding: 10px;
+    }
+
+    .btn-danger:hover {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .toolbar button {
+      flex: 1;
+      min-width: 130px;
+    }
+
+    .entry-item {
+      background: var(--input);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .entry-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+    }
+
+    .entry-date {
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .entry-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 6px 12px;
+      font-size: 0.92rem;
+    }
+
+    .entry-notes {
+      margin-top: 8px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .scale-toggle {
+      font-size: 0.85rem;
+      color: var(--accent);
+      background: none;
+      padding: 4px 0;
+      text-decoration: underline;
+    }
+
+    .scale-box {
+      display: none;
+      margin-top: 8px;
+      padding: 10px;
+      background: var(--input);
+      border-radius: 8px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .scale-box.open {
+      display: block;
+    }
+
+    .scale-box ul {
+      margin: 4px 0 0 0;
+      padding-left: 18px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--success);
+      color: #0f172a;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+  </style>
 </head>
 <body>
-
-    <h1>Unen ja Lääkevasteen Seuranta</h1>
+  <div class="container">
+    <h1>Univalvepäiväkirja</h1>
 
     <div class="card">
-        <h2>Lisää uusi yömerkintä</h2>
-        <div class="encouragement">
-            ☕ Hyvä huomenta! Otetaan tämä askel kerrallaan – jokainen merkintä auttaa sinua ja lääkäriä saamaan selvyyden tilanteeseen. Ei stressiä, kirjaa vain sen verran kuin muistat.
+      <div class="field">
+        <label for="date">Päivämäärä</label>
+        <input type="date" id="date">
+      </div>
+
+      <div class="field">
+        <label for="sleepTime">1. Uniaika <span class="sub-label">(esim. 6 h 45 min tai 23:30–06:15)</span></label>
+        <input type="text" id="sleepTime" placeholder="esim. 6 h 45 min">
+      </div>
+
+      <div class="field">
+        <label for="readiness">2. Harjoitusvalmius</label>
+        <input type="text" id="readiness" placeholder="esim. 55 / kohtalainen">
+      </div>
+
+      <div class="field">
+        <label for="hrv">3. HRV</label>
+        <input type="text" id="hrv" placeholder="esim. 42 ms / tasapainossa">
+      </div>
+
+      <hr style="border: 0; border-top: 1px solid var(--border); margin: 16px 0;">
+
+      <div class="field">
+        <label for="garminScore">4a. Garmin unipisteet <span class="sub-label">(0–100)</span></label>
+        <input type="number" id="garminScore" min="0" max="100" placeholder="esim. 74">
+      </div>
+
+      <div class="field">
+        <label for="ownQuality">4b. Oma unenlaatu <span class="sub-label">(1–10)</span></label>
+        <select id="ownQuality">
+          <option value="">Valitse arvosana...</option>
+          <option value="1">1 – Valvon koko yön</option>
+          <option value="2">2 – Nukun alkuun, valvon useita tunteja</option>
+          <option value="3">3 – Nukun katkonaisesti, heräilen tiheästi</option>
+          <option value="4">4 – Nukun koko yön, säpsähtelen paljon (5–10x)</option>
+          <option value="5">5 – Nukun koko yön, WC 1–3x, säpsähtelen 3–5x</option>
+          <option value="6">6 – Nukun melko rauhallisesti, WC 1–2x, säpsähtelen 1–2x</option>
+          <option value="7">7 – Nukun lääkkeen avulla kohtalaisesti</option>
+          <option value="8">8 – Nukun lääkkeen avulla hyvin (1–2x WC)</option>
+          <option value="9">9 – Nukun ilman lääkkeitä hyvin, pieniä heräilyjä (3–5x)</option>
+          <option value="10">10 – Täydellinen yö ilman lääkkeitä (0–1x WC)</option>
+        </select>
+        <button type="button" class="scale-toggle" onclick="toggleScale()">Näytä / piilota asteikon selitteet</button>
+        <div id="scaleBox" class="scale-box">
+          <strong>Unen laatu 1–10:</strong>
+          <ul>
+            <li><strong>1:</strong> Valvon koko yön</li>
+            <li><strong>2:</strong> Nukun alkuun, valvon useita tunteja</li>
+            <li><strong>3:</strong> Nukun katkonaisesti, heräilen tiheästi</li>
+            <li><strong>4:</strong> Nukun koko yön, säpsähtelen 5–10x</li>
+            <li><strong>5:</strong> Nukun koko yön, WC 1–3x, säpsähtelen 3–5x</li>
+            <li><strong>6:</strong> Nukun koko yön, WC 1–2x, säpsähtelen 1–2x</li>
+            <li><strong>7:</strong> Nukun lääkkeellä kohtalaisesti</li>
+            <li><strong>8:</strong> Nukun lääkkeellä hyvin (1–2x WC)</li>
+            <li><strong>9:</strong> Nukun ilman lääkkeitä, 3–5x herätys</li>
+            <li><strong>10:</strong> Nukun koko yön ilman lääkkeitä, 0–1x WC</li>
+          </ul>
         </div>
-        <form id="sleepForm">
-            <div class="grid-compact">
-                <div>
-                    <label>Päivämäärä:</label>
-                    <input type="date" id="date" required>
-                </div>
-                <div>
-                    <label>Unen pituus (tunnit & min):</label>
-                    <div class="time-group">
-                        <input type="number" id="sleepHours" placeholder="h" min="0" max="15" required>
-                        <input type="number" id="sleepMins" placeholder="min" min="0" max="59" required>
-                    </div>
-                </div>
-                <div>
-                    <label>Yövalvomiset (tunnit & min):</label>
-                    <div class="time-group">
-                        <input type="number" id="wakeHours" placeholder="h" min="0" max="10" value="0" required>
-                        <input type="number" id="wakeMins" placeholder="min" min="0" max="59" value="0" required>
-                    </div>
-                </div>
-                <div>
-                    <label>Heräämiset (kpl):</label>
-                    <input type="number" id="awakenings" placeholder="esim. 3" required>
-                </div>
-                <div>
-                    <label>Unenlaatu (1–10):</label>
-                    <input type="number" min="1" max="10" id="quality" placeholder="esim. 7" required>
-                </div>
-                <div>
-                    <label>Harjoitusvalm. (1-100):</label>
-                    <input type="number" min="1" max="100" id="readiness" placeholder="esim. 65" required>
-                </div>
-                <div>
-                    <label>Body Battery (1-100):</label>
-                    <input type="number" min="1" max="100" id="bodyBattery" placeholder="esim. 75" required>
-                </div>
-                <div>
-                    <label>HRV (ms):</label>
-                    <input type="number" id="hrv" placeholder="esim. 42" required>
-                </div>
-                <div>
-                    <label>Keskisyke (BPM):</label>
-                    <input type="number" id="bpm" placeholder="esim. 54" required>
-                </div>
-                <div>
-                    <label>Hengitystahti (brpm):</label>
-                    <input type="number" step="0.1" id="respiration" placeholder="esim. 14.5" required>
-                </div>
-            </div>
+      </div>
 
-            <label style="margin-top: 10px;">Lääkkeet ja annokset (mg):</label>
-            <div class="med-row">
-                <span>Gabapentiini</span>
-                <input type="number" step="50" id="medGaba" placeholder="mg (esim. 300)" value="0">
-            </div>
-            <div class="med-row">
-                <span>Tolvon</span>
-                <input type="number" step="5" id="medTolvon" placeholder="mg (esim. 30)" value="0">
-            </div>
-            <div class="med-row">
-                <span>Opamox</span>
-                <input type="number" step="5" id="medOpamox" placeholder="mg (esim. 15)" value="0">
-            </div>
+      <div class="field">
+        <label>4c. Lääkkeet <span class="sub-label">(muokkaa nimiä vapaasti tai lisää rivi)</span></label>
+        <div id="medsContainer"></div>
+        <button type="button" class="btn-secondary" style="width: 100%; margin-top: 4px;" onclick="addMedRow('', '')">+ Lisää lääke</button>
+      </div>
 
-            <button type="submit">Tallenna merkintä</button>
-        </form>
+      <div class="field">
+        <label for="wcCount">4d. WC-käynnit</label>
+        <input type="text" id="wcCount" placeholder="esim. 2x">
+      </div>
+
+      <div class="field">
+        <label for="awakenings">4e. Havahtumiset / säpsähtelyt</label>
+        <input type="text" id="awakenings" placeholder="esim. 3 havahtumista, 2 säpsähdystä">
+      </div>
+
+      <div class="field">
+        <label for="morningFeeling">4f. Aamuolo</label>
+        <input type="text" id="morningFeeling" placeholder="esim. virkeä / hieman tokkurainen">
+      </div>
+
+      <div class="field">
+        <label for="notes">4g. Huomiot / muut</label>
+        <textarea id="notes" rows="2" placeholder="esim. unipolygrafia, kokeilu ilman gabapentiiniä..."></textarea>
+      </div>
+
+      <button type="button" class="btn-primary" onclick="saveEntry()">Tallenna merkintä</button>
+    </div>
+
+    <div class="toolbar">
+      <button type="button" class="btn-secondary" onclick="copyLatestText()">Kopioi uusin tekstinä</button>
+      <button type="button" class="btn-secondary" onclick="exportCSV()">Lataa CSV (Excel/Sheets)</button>
     </div>
 
     <div class="card">
-        <h2>1. Uni ja Palautuminen</h2>
-        <div class="chart-container">
-            <canvas id="recoveryChart"></canvas>
-        </div>
+      <h2>Tallennetut merkinnät (<span id="entryCount">0</span>)</h2>
+      <div id="entriesList"></div>
     </div>
+  </div>
 
-    <div class="card">
-        <h2>2. Hermosto (HRV, Syke, Hengitys) ja Lääkkeet</h2>
-        <div class="chart-container">
-            <canvas id="medChart"></canvas>
-        </div>
-    </div>
+  <div id="toast" class="toast">Tallennettu!</div>
 
-    <div class="card">
-        <h2>Historia</h2>
-        <button class="btn-secondary" onclick="exportCSV()">Lataa tiedot CSV-tiedostona</button>
-        <div style="overflow-x: auto;">
-            <table id="logTable">
-                <thead>
-                    <tr>
-                        <th>Pvm</th>
-                        <th>Uni</th>
-                        <th>Valv.</th>
-                        <th>Herät.</th>
-                        <th>Laatu</th>
-                        <th>Valmius</th>
-                        <th>BB</th>
-                        <th>HRV</th>
-                        <th>Syke</th>
-                        <th>Hengitys</th>
-                        <th>Lääkitys</th>
-                        <th>Poista</th>
-                    </tr>
-                </thead>
-                <tbody></tbody>
-            </table>
-        </div>
-    </div>
+  <script>
+    const STORAGE_KEY = 'univalve_entries_v1';
+    const MEDS_TEMPLATE_KEY = 'univalve_meds_template_v1';
 
-<script>
-    document.getElementById('date').valueAsDate = new Date();
-
-    let entries = JSON.parse(localStorage.getItem('sleep_entries_v6')) || [];
-    let recoveryChart = null;
-    let medChart = null;
-
-    const form = document.getElementById('sleepForm');
-    const tableBody = document.querySelector('#logTable tbody');
-
-    function formatTime(hours, mins) {
-        const h = parseInt(hours) || 0;
-        const m = parseInt(mins) || 0;
-        if (h > 0 && m > 0) return `${h}h ${m}min`;
-        if (h > 0) return `${h}h`;
-        return `${m}min`;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2200);
     }
 
-    form.addEventListener('submit', function(e) {
-        e.preventDefault();
+    function toggleScale() {
+      document.getElementById('scaleBox').classList.toggle('open');
+    }
 
-        const sleepHours = parseInt(document.getElementById('sleepHours').value) || 0;
-        const sleepMins = parseInt(document.getElementById('sleepMins').value) || 0;
-        const totalSleepMin = (sleepHours * 60) + sleepMins;
+    function setTodayDate() {
+      const today = new Date();
+      const yyyy = today.getFullYear();
+      const mm = String(today.getMonth() + 1).padStart(2, '0');
+      const dd = String(today.getDate()).padStart(2, '0');
+      document.getElementById('date').value = `${yyyy}-${mm}-${dd}`;
+    }
 
-        const wakeHours = parseInt(document.getElementById('wakeHours').value) || 0;
-        const wakeMins = parseInt(document.getElementById('wakeMins').value) || 0;
-        const totalWakeMin = (wakeHours * 60) + wakeMins;
+    function addMedRow(name = '', dose = '') {
+      const container = document.getElementById('medsContainer');
+      const row = document.createElement('div');
+      row.className = 'med-row';
+      row.innerHTML = `
+        <input type="text" class="med-name" placeholder="Lääkkeen nimi" value="${escapeHtml(name)}">
+        <input type="text" class="med-dose" placeholder="Annos / Ei" value="${escapeHtml(dose)}">
+        <button type="button" class="btn-danger" title="Poista rivi" onclick="this.parentElement.remove()">✕</button>
+      `;
+      container.appendChild(row);
+    }
 
-        let medsList = [];
-        let totalMedMg = 0;
+    function loadDefaultMeds() {
+      const saved = JSON.parse(localStorage.getItem(MEDS_TEMPLATE_KEY) || 'null');
+      const meds = saved && saved.length ? saved : [
+        { name: 'Gabapentiini', dose: '' },
+        { name: 'Tenox', dose: '' }
+      ];
+      document.getElementById('medsContainer').innerHTML = '';
+      meds.forEach(m => addMedRow(m.name, ''));
+    }
 
-        const gaba = parseFloat(document.getElementById('medGaba').value) || 0;
-        if (gaba > 0) { medsList.push(`Gabapentiini ${gaba}mg`); totalMedMg += gaba; }
+    function getCurrentMeds() {
+      const rows = document.querySelectorAll('#medsContainer .med-row');
+      const meds = [];
+      rows.forEach(r => {
+        const name = r.querySelector('.med-name').value.trim();
+        const dose = r.querySelector('.med-dose').value.trim();
+        if (name || dose) {
+          meds.push({ name, dose });
+        }
+      });
+      return meds;
+    }
 
-        const tolvon = parseFloat(document.getElementById('medTolvon').value) || 0;
-        if (tolvon > 0) { medsList.push(`Tolvon ${tolvon}mg`); totalMedMg += tolvon; }
+    function saveEntry() {
+      const date = document.getElementById('date').value;
+      if (!date) {
+        alert('Valitse päivämäärä.');
+        return;
+      }
 
-        const opamox = parseFloat(document.getElementById('medOpamox').value) || 0;
-        if (opamox > 0) { medsList.push(`Opamox ${opamox}mg`); totalMedMg += opamox; }
+      const meds = getCurrentMeds();
+      // Tallennetaan lääkkeiden nimet pohjaksi seuraavaa päivää varten
+      const template = meds.map(m => ({ name: m.name, dose: '' }));
+      if (template.length > 0) {
+        localStorage.setItem(MEDS_TEMPLATE_KEY, JSON.stringify(template));
+      }
 
-        const entry = {
-            id: Date.now(),
-            date: document.getElementById('date').value,
-            sleepMin: totalSleepMin,
-            wakeMin: totalWakeMin,
-            awakenings: parseInt(document.getElementById('awakenings').value) || 0,
-            quality: parseInt(document.getElementById('quality').value) || 0,
-            readiness: parseInt(document.getElementById('readiness').value) || 0,
-            bodyBattery: parseInt(document.getElementById('bodyBattery').value) || 0,
-            hrv: parseInt(document.getElementById('hrv').value) || 0,
-            bpm: parseInt(document.getElementById('bpm').value) || 0,
-            respiration: parseFloat(document.getElementById('respiration').value) || 0,
-            medsText: medsList.length > 0 ? medsList.join(', ') : 'Ei lääkettä',
-            totalMedMg: totalMedMg
-        };
+      const entry = {
+        id: Date.now(),
+        date,
+        sleepTime: document.getElementById('sleepTime').value.trim(),
+        readiness: document.getElementById('readiness').value.trim(),
+        hrv: document.getElementById('hrv').value.trim(),
+        garminScore: document.getElementById('garminScore').value.trim(),
+        ownQuality: document.getElementById('ownQuality').value,
+        meds,
+        wcCount: document.getElementById('wcCount').value.trim(),
+        awakenings: document.getElementById('awakenings').value.trim(),
+        morningFeeling: document.getElementById('morningFeeling').value.trim(),
+        notes: document.getElementById('notes').value.trim()
+      };
 
-        entries.push(entry);
-        entries.sort((a, b) => new Date(a.date) - new Date(b.date));
-        localStorage.setItem('sleep_entries_v6', JSON.stringify(entries));
+      const entries = getEntries();
+      // Jos samalle päivämäärälle on jo merkintä, korvataan se
+      const existingIndex = entries.findIndex(e => e.date === date);
+      if (existingIndex >= 0) {
+        entries[existingIndex] = entry;
+      } else {
+        entries.unshift(entry);
+      }
 
-        form.reset();
-        document.getElementById('date').valueAsDate = new Date();
-        updateUI();
-    });
+      entries.sort((a, b) => b.date.localeCompare(a.date));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+
+      renderEntries();
+      showToast('Merkintä tallennettu!');
+    }
+
+    function getEntries() {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    }
 
     function deleteEntry(id) {
-        if(confirm('Poistetaanko tämä merkintä?')) {
-            entries = entries.filter(e => e.id !== id);
-            localStorage.setItem('sleep_entries_v6', JSON.stringify(entries));
-            updateUI();
-        }
+      if (!confirm('Poistetaanko tämä merkintä?')) return;
+      const entries = getEntries().filter(e => e.id !== id);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+      renderEntries();
+      showToast('Merkintä poistettu');
     }
 
-    function updateUI() {
-        tableBody.innerHTML = '';
-        entries.slice().reverse().forEach(item => {
-            const row = document.createElement('tr');
-            row.innerHTML = `
-                <td>${item.date}</td>
-                <td>${formatTime(Math.floor(item.sleepMin/60), item.sleepMin%60)}</td>
-                <td>${formatTime(Math.floor(item.wakeMin/60), item.wakeMin%60)}</td>
-                <td>${item.awakenings}</td>
-                <td>${item.quality}/10</td>
-                <td>${item.readiness}</td>
-                <td>${item.bodyBattery}</td>
-                <td>${item.hrv} ms</td>
-                <td>${item.bpm}</td>
-                <td>${item.respiration} brpm</td>
-                <td>${item.medsText}</td>
-                <td><button class="delete-btn" onclick="deleteEntry(${item.id})">X</button></td>
-            `;
-            tableBody.appendChild(row);
-        });
-
-        renderCharts();
+    function formatDateFi(isoDate) {
+      if (!isoDate) return '';
+      const [y, m, d] = isoDate.split('-');
+      return `${d}.${m}.${y}`;
     }
 
-    function renderCharts() {
-        const labels = entries.map(e => e.date);
+    function formatMedsText(meds) {
+      if (!meds || !meds.length) return '-';
+      return meds.map(m => m.dose ? `${m.name} (${m.dose})` : m.name).join(', ');
+    }
 
-        const ctx1 = document.getElementById('recoveryChart').getContext('2d');
-        if (recoveryChart) recoveryChart.destroy();
+    function renderEntries() {
+      const entries = getEntries();
+      document.getElementById('entryCount').textContent = entries.length;
+      const list = document.getElementById('entriesList');
 
-        recoveryChart = new Chart(ctx1, {
-            type: 'line',
-            data: {
-                labels: labels,
-                datasets: [
-                    { label: 'Uni (min)', data: entries.map(e => e.sleepMin), borderColor: '#bb86fc', backgroundColor: 'rgba(187, 134, 252, 0.1)', yAxisID: 'y', tension: 0.2 },
-                    { label: 'Harjoitusvalmius', data: entries.map(e => e.readiness), borderColor: '#03dac6', yAxisID: 'y1', tension: 0.2 },
-                    { label: 'Body Battery', data: entries.map(e => e.bodyBattery), borderColor: '#ffb74d', borderDash: [5, 5], yAxisID: 'y1', tension: 0.2 }
-                ]
-            },
-            options: {
-                responsive: true, maintainAspectRatio: false,
-                scales: {
-                    y: { type: 'linear', position: 'left', title: { display: true, text: 'Uni (min)' }, grid: { color: '#333' } },
-                    y1: { type: 'linear', position: 'right', min: 0, max: 100, title: { display: true, text: 'Pisteet (1-100)' }, grid: { drawOnChartArea: false } },
-                    x: { grid: { color: '#333' } }
-                }
-            }
-        });
+      if (!entries.length) {
+        list.innerHTML = '<p style="color: var(--muted); margin: 0;">Ei vielä tallennettuja merkintöjä.</p>';
+        return;
+      }
 
-        const ctx2 = document.getElementById('medChart').getContext('2d');
-        if (medChart) medChart.destroy();
+      list.innerHTML = entries.map(e => `
+        <div class="entry-item">
+          <div class="entry-header">
+            <span class="entry-date">${formatDateFi(e.date)}</span>
+            <button type="button" class="btn-danger" style="padding: 4px 8px; font-size: 0.8rem;" onclick="deleteEntry(${e.id})">Poista</button>
+          </div>
+          <div class="entry-grid">
+            <div><strong>Uniaika:</strong> ${escapeHtml(e.sleepTime || '-')}</div>
+            <div><strong>Valmius:</strong> ${escapeHtml(e.readiness || '-')}</div>
+            <div><strong>HRV:</strong> ${escapeHtml(e.hrv || '-')}</div>
+            <div><strong>Garmin:</strong> ${escapeHtml(e.garminScore || '-')}</div>
+            <div><strong>Oma laatu:</strong> ${escapeHtml(e.ownQuality || '-')} / 10</div>
+            <div><strong>WC:</strong> ${escapeHtml(e.wcCount || '-')}</div>
+            <div><strong>Havahtumiset:</strong> ${escapeHtml(e.awakenings || '-')}</div>
+            <div><strong>Aamuolo:</strong> ${escapeHtml(e.morningFeeling || '-')}</div>
+          </div>
+          <div class="entry-notes"><strong>Lääkkeet:</strong> ${escapeHtml(formatMedsText(e.meds))}</div>
+          ${e.notes ? `<div class="entry-notes"><strong>Huomiot:</strong> ${escapeHtml(e.notes)}</div>` : ''}
+        </div>
+      `).join('');
+    }
 
-        medChart = new Chart(ctx2, {
-            data: {
-                labels: labels,
-                datasets: [
-                    { type: 'line', label: 'HRV (ms)', data: entries.map(e => e.hrv), borderColor: '#4caf50', yAxisID: 'y', tension: 0.2 },
-                    { type: 'line', label: 'Hengitystahti (brpm)', data: entries.map(e => e.respiration), borderColor: '#03a9f4', yAxisID: 'y', tension: 0.2 },
-                    { type: 'bar', label: 'Lääkkeet yhteensä (mg)', data: entries.map(e => e.totalMedMg), backgroundColor: 'rgba(187, 134, 252, 0.25)', borderColor: '#bb86fc', borderWidth: 1, yAxisID: 'y1' }
-                ]
-            },
-            options: {
-                responsive: true, maintainAspectRatio: false,
-                scales: {
-                    y: { type: 'linear', position: 'left', title: { display: true, text: 'HRV / Hengitys' }, grid: { color: '#333' } },
-                    y1: { type: 'linear', position: 'right', beginAtZero: true, title: { display: true, text: 'Mg yhteensä' }, grid: { drawOnChartArea: false } },
-                    x: { grid: { color: '#333' } }
-                }
-            }
-        });
+    function copyLatestText() {
+      const entries = getEntries();
+      if (!entries.length) {
+        alert('Ei tallennettuja merkintöjä kopioitavaksi.');
+        return;
+      }
+      const e = entries[0];
+      const text = [
+        `Päivämäärä: ${formatDateFi(e.date)}`,
+        `1. Uniaika: ${e.sleepTime || '-'}`,
+        `2. Harjoitusvalmius: ${e.readiness || '-'}`,
+        `3. HRV: ${e.hrv || '-'}`,
+        `4. Loput:`,
+        `   - Garmin unipisteet: ${e.garminScore || '-'}`,
+        `   - Oma unenlaatu (1–10): ${e.ownQuality || '-'}`,
+        `   - Lääkkeet: ${formatMedsText(e.meds)}`,
+        `   - WC-käynnit: ${e.wcCount || '-'}`,
+        `   - Havahtumiset / säpsähtelyt: ${e.awakenings || '-'}`,
+        `   - Aamuolo: ${e.morningFeeling || '-'}`,
+        `   - Huomiot: ${e.notes || '-'}`
+      ].join('\n');
+
+      navigator.clipboard.writeText(text).then(() => {
+        showToast('Uusin merkintä kopioitu leikepöydälle!');
+      });
     }
 
     function exportCSV() {
-        if (entries.length === 0) return alert('Ei vietäviä tietoja.');
-        let csv = 'Päivämäärä;Uni_min;Valv_min;Herätykset;Laatu;Harjoitusvalmius;Body_Battery;HRV_ms;Keskisyke_BPM;Hengitystahti_brpm;Lääkitys\n';
-        entries.forEach(e => {
-            csv += `${e.date};${e.sleepMin};${e.wakeMin};${e.awakenings};${e.quality};${e.readiness};${e.bodyBattery};${e.hrv};${e.bpm};${e.respiration};"${e.medsText}"\n`;
-        });
-        const blob = new Blob(["\uFEFF" + csv], { type: 'text/csv;charset=utf-8;' });
-        const link = document.createElement('a');
-        link.href = URL.createObjectURL(blob);
-        link.download = `uniseuranta_${new Date().toISOString().slice(0,10)}.csv`;
-        link.click();
+      const entries = getEntries();
+      if (!entries.length) {
+        alert('Ei tallennettuja merkintöjä.');
+        return;
+      }
+
+      const headers = [
+        'Päivämäärä',
+        'Uniaika',
+        'Harjoitusvalmius',
+        'HRV',
+        'Garmin unipisteet',
+        'Oma unenlaatu (1-10)',
+        'Lääkkeet',
+        'WC-käynnit',
+        'Havahtumiset / säpsähtelyt',
+        'Aamuolo',
+        'Huomiot'
+      ];
+
+      const rows = entries.map(e => [
+        formatDateFi(e.date),
+        e.sleepTime,
+        e.readiness,
+        e.hrv,
+        e.garminScore,
+        e.ownQuality,
+        formatMedsText(e.meds),
+        e.wcCount,
+        e.awakenings,
+        e.morningFeeling,
+        e.notes
+      ].map(val => `"${String(val || '').replace(/"/g, '""')}"`).join(';'));
+
+      const csvContent = '\uFEFF' + [headers.join(';'), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `univalvepaivakirja_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
     }
 
-    updateUI();
-</script>
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
 
+    // Alustus
+    setTodayDate();
+    loadDefaultMeds();
+    renderEntries();
+  </script>
 </body>
 </html>
